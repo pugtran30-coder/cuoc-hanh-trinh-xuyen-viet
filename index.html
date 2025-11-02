@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cuộc Hành Trình Xuyên Việt</title>
+<style>
+:root{--blue:#2E8BC0;--sand:#D7C3A0;--bg:#F7FBFD;--text:#123}
+*{box-sizing:border-box;font-family:Inter, system-ui, Arial}
+body{margin:0;background:linear-gradient(180deg,#EAF8FF,#F7FBFB);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.container{width:1100px;max-width:95%}
+.header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--sand));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+.layout{display:flex;gap:12px}
+.left{flex:1}
+.map{background:linear-gradient(180deg,#f6fdff,#ffffff);border-radius:12px;padding:14px;position:relative;min-height:520px;overflow:hidden}
+.stage-img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.hero{position:absolute;width:88px;height:110px;left:48px;transform:translate(-50%,-50%);transition:top .9s cubic-bezier(.22,.9,.26,1);z-index:30}
+.checkpoints{position:absolute;right:16px;top:40px;display:flex;flex-direction:column;gap:22px;z-index:20}
+.cp-dot{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid rgba(18,24,40,0.08);display:flex;align-items:center;justify-content:center}
+.cp-dot.active{background:var(--blue);border-color:transparent}
+.panel{width:360px;flex-shrink:0}
+.card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 8px 28px rgba(12,30,50,0.06)}
+.btn{padding:10px 12px;border-radius:8px;border:0;background:var(--blue);color:white;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(18,24,40,0.08);color:var(--text)}
+.answers{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.question{font-weight:700;font-size:18px}
+.center-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,10,15,0.45);z-index:200}
+.modal{width:720px;max-width:92%;background:#fff;border-radius:12px;padding:18px}
+.char-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:10px;cursor:pointer;border:2px solid transparent}
+.char-card.selected{box-shadow:0 8px 30px rgba(12,30,50,0.1);border-color:var(--blue)}
+.small{font-size:13px;color:#556}
+</style></head><body>
+<div class="container">
+  <div class="header"><div class="logo">GH</div><div><h1>Cuộc Hành Trình Xuyên Việt</h1><div class="small">Nhập vai thám hiểm</div></div></div>
+  <div class="layout">
+    <div class="left card">
+      <div class="map" id="map"><img id="stageImg" class="stage-img" src="assets/images/hanoi.svg"><img id="hero" class="hero" src="assets/characters/male.svg" style="top:12%"><div class="checkpoints" id="checkpoints"></div></div>
+      <div class="card" style="margin-top:12px"><div class="question" id="stageTitle"></div><div id="stageInfo" class="small"></div><div id="question" style="margin-top:8px"></div><div class="answers" id="answers"></div><div style="margin-top:12px;display:flex;gap:8px"><button id="nextBtn" class="btn">Tiếp tục</button><button id="hintBtn" class="btn ghost">Gợi ý</button></div></div>
+    </div>
+    <div class="panel"><div class="card"><div style="font-weight:700">Huy hiệu</div><div id="badges" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div></div><div class="card" style="margin-top:12px"><div style="font-weight:700">Điểm</div><div id="score" style="font-size:22px;font-weight:700;margin-top:8px">100</div></div></div>
+  </div>
+</div>
+
+<div id="charModal" class="center-screen"><div class="modal"><h2>Chọn nhân vật</h2><p class="small">Chọn Nam hoặc Nữ để bắt đầu</p><div style="display:flex;gap:12px;justify-content:center;margin-top:12px"><div id="male" class="char-card"><img src="assets/characters/male.svg" width="120"><div><strong>Nam</strong></div></div><div id="female" class="char-card"><img src="assets/characters/female.svg" width="120"><div><strong>Nữ</strong></div></div></div><div style="text-align:center;margin-top:12px"><button id="start" class="btn">Bắt đầu</button></div></div></div>
+
+<script>
+const stages = [
+{slug:'hanoi',title:'Hà Nội',info:'Đồng bằng sông Hồng',type:'mcq',q:'Miền Bắc có khí hậu nào?',opts:['Ôn đới','Nhiệt đới gió mùa','Sa mạc','Cận nhiệt đới'],ans:1,hint:'Mùa đông/ hè rõ rệt'},
+{slug:'thanhhoa',title:'Thanh Hóa',info:'Bắc Trung Bộ',type:'tf',q:'Trường Sơn Bắc chạy qua Thanh Hóa?',ans:true,hint:'Có nhiều nhánh'},
+{slug:'hue',title:'Huế',info:'Miền Trung mưa nhiều',type:'mcq',q:'Nguyên nhân mưa nhiều?',opts:['Gió mùa Tây Nam','Gió mùa Đông Bắc gặp núi','Dòng biển lạnh','Hoạt động người'],ans:1,hint:''},
+{slug:'danang',title:'Đà Nẵng',info:'Gần đèo Hải Vân',type:'task',q:'Nhiệm vụ: Kể 1 lợi thế vị trí của Đà Nẵng',ans:null,hint:''},
+{slug:'hoian',title:'Hội An',info:'Phố cổ',type:'mcq',q:'Hội An nổi tiếng với?',opts:['Lâu đài','Phố cổ','Tuyết','Núi đá'],ans:1,hint:''},
+{slug:'taynguyen',title:'Tây Nguyên',info:'Đất đỏ bazan',type:'mcq',q:'Đất đỏ phù hợp trồng?',opts:['Lúa','Cà phê','Lúa mì','Lúa mạch'],ans:1,hint:''},
+{slug:'nhatrang',title:'Nha Trang',info:'Du lịch biển',type:'tf',q:'Nha Trang nổi tiếng với vịnh đẹp?',ans:true,hint:''},
+{slug:'tphcm',title:'TPHCM',info:'Trung tâm kinh tế',type:'mcq',q:'Yếu tố vị thế TPHCM?',opts:['Vị trí cảng','Rừng','Khí hậu lạnh','Thiếu cảng'],ans:0,hint:''},
+{slug:'camau',title:'Cà Mau',info:'Rừng ngập mặn',type:'mcq',q:'Thách thức Cà Mau?',opts:['Xâm nhập mặn','Thiếu mưa','Động đất','Tuyết'],ans:0,hint:''}
+];
+
+let cur=0,score=100,lives=3,badges=0,chosen=null;
+const stageImg=document.getElementById('stageImg'), hero=document.getElementById('hero');
+const checkpointsEl=document.getElementById('checkpoints'), stageTitle=document.getElementById('stageTitle');
+const stageInfo=document.getElementById('stageInfo'), questionEl=document.getElementById('question'), answersEl=document.getElementById('answers');
+const scoreEl=document.getElementById('score');
+const positions=['12%','22%','32%','42%','52%','62%','72%','82%','92%'];
+
+function init(){ stages.forEach((s,i)=>{ const d=document.createElement('div'); d.className='cp-dot'+(i===0?' active':''); checkpointsEl.appendChild(d); }); render(); }
+
+function render(){ const s=stages[cur]; stageImg.src='assets/images/'+s.slug+'.svg'; stageTitle.textContent=s.title; stageInfo.textContent=s.info; questionEl.textContent=s.q; answersEl.innerHTML=''; if(s.type==='mcq'){ s.opts.forEach((opt,idx)=>{ const b=document.createElement('button'); b.className='btn ghost'; b.textContent=opt; b.onclick=()=>answer(idx===s.ans); answersEl.appendChild(b); }); } else if(s.type==='tf'){ const bt=document.createElement('button'); bt.className='btn'; bt.textContent='Đúng'; bt.onclick=()=>answer(true); const bf=document.createElement('button'); bf.className='btn ghost'; bf.textContent='Sai'; bf.onclick=()=>answer(false); answersEl.appendChild(bt); answersEl.appendChild(bf); } else if(s.type==='task'){ const ta=document.createElement('textarea'); ta.style.width='100%'; ta.style.minHeight='80px'; const sub=document.createElement('button'); sub.className='btn'; sub.textContent='Gửi'; sub.onclick=()=>{ if(ta.value.trim()) answer(true); else alert('Nhập đáp án'); }; answersEl.appendChild(ta); answersEl.appendChild(sub); } moveHero(cur); Array.from(checkpointsEl.children).forEach((el,i)=> el.className='cp-dot'+(i===cur?' active':'')); scoreEl.textContent=score; }
+
+function moveHero(i){ hero.style.top = positions[i] || '12%'; }
+
+function answer(correct){ if(correct){ score+=10; badges+=1; const b=document.createElement('div'); b.className='badge'; b.textContent=stages[cur].title; document.getElementById('badges').appendChild(b); alert('Đúng! +10 điểm'); } else { score-=5; lives-=1; alert('Sai! -5 điểm'); } scoreEl.textContent=score; if(lives<=0){ finish(false); } }
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{ if(cur < stages.length-1){ cur+=1; render(); } else finish(true); });
+document.getElementById('hintBtn').addEventListener('click', ()=>{ alert(stages[cur].hint||'Không có gợi ý'); });
+document.getElementById('start').addEventListener('click', ()=>{ if(!chosen){ alert('Chọn nhân vật'); return;} document.getElementById('charModal').style.display='none'; hero.src = chosen==='male'?'assets/characters/male.svg':'assets/characters/female.svg'; render(); });
+document.getElementById('male').addEventListener('click', ()=>{ chosen='male'; document.getElementById('male').classList.add('selected'); document.getElementById('female').classList.remove('selected'); });
+document.getElementById('female').addEventListener('click', ()=>{ chosen='female'; document.getElementById('female').classList.add('selected'); document.getElementById('male').classList.remove('selected'); });
+
+function finish(success){ alert((success?'Hoàn thành! ':'Kết thúc: ')+ 'Tổng điểm: '+score); }
+init();
+</script></body></html>
